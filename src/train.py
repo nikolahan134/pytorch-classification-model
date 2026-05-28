@@ -151,4 +151,70 @@ def main() -> None:
 
     loss_fn = nn.CrossEntropyLoss()
 
-    
+    optimizer = AdamW(
+        params=[parameter for parameter in model.parameters() if parameter.requires_grad],
+        lr=CONFIG.learning_rate,
+        weight_decay=CONFIG.weight_decay,
+    )
+
+    best_validation_f1 = -1.0
+
+    for epoch in range(1, CONFIG.num_epochs + 1):
+        print(f"\nEpoch {epoch}/{CONFIG.num_epochs}")
+
+        train_metrics = train_one_epoch(
+            model=model,
+            dataloader=dataloaders["train"],
+            loss_fn=loss_fn,
+            optimizer=optimizer,
+            device=device,
+        )
+
+        validation_metrics = validate(
+            model=model,
+            dataloader=dataloaders["validation"],
+            loss_fn=loss_fn,
+            device=device,
+        )
+
+        print_metrics("Train", train_metrics)
+        print_metrics("Validation", validation_metrics)
+
+        save_checkpoint(
+            path=CONFIG.last_model_path,
+            model=model,
+            optimizer=optimizer,
+            epoch=epoch,
+            best_validation_f1=best_validation_f1,
+            config_dict=CONFIG.to_dict(),
+            label_names=CONFIG.label_names,
+        )
+
+        current_validation_f1 = validation_metrics["macro_f1"]
+
+        if current_validation_f1 > best_validation_f1:
+            best_validation_f1 = current_validation_f1
+
+            save_checkpoint(
+                path=CONFIG.best_model_path,
+                model=model,
+                optimizer=optimizer,
+                epoch=epoch,
+                best_validation_f1=best_validation_f1,
+                config_dict=CONFIG.to_dict(),
+                label_names=CONFIG.label_names,
+            )
+
+            print(
+                f"Saved new best model to {CONFIG.best_model_path} "
+                f"with validation macro F1: {best_validation_f1:.4f}"
+            )
+
+    print("\nTraining complete.")
+    print(f"Best validation macro F1: {best_validation_f1:.4f}")
+    print(f"Best model saved at: {CONFIG.best_model_path}")
+
+
+if __name__ == "__main__":
+    main()
+
