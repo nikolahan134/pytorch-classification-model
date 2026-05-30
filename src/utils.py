@@ -2,15 +2,26 @@ from __future__ import annotations
 
 import json
 import random
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
-from sklearn.metrics import (
-    accuracy_score,
-    precision_recall_fscore_support,
-)
+
+
+def ensure_supported_python() -> None:
+    """
+    Avoid native dependency crashes on Python versions not yet supported well
+    by the PyTorch/Hugging Face data stack.
+    """
+    if sys.version_info >= (3, 14):
+        version = ".".join(map(str, sys.version_info[:3]))
+        raise RuntimeError(
+            f"Python {version} is too new for this project's ML dependencies. "
+            "Create the virtual environment with Python 3.11 or 3.12, then run "
+            "`pip install -r requirements.txt` again."
+        )
 
 
 def set_seed(seed: int) -> None:
@@ -72,6 +83,8 @@ def compute_metrics(
     Macro F1 treats all classes equally.
     Weighted F1 accounts for class frequency.
     """
+    from sklearn.metrics import accuracy_score, precision_recall_fscore_support
+
     accuracy = accuracy_score(y_true, y_pred)
 
     macro_precision, macro_recall, macro_f1, _ = precision_recall_fscore_support(

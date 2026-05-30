@@ -3,9 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import torch
-from sklearn.metrics import classification_report, confusion_matrix
 from torch import nn
 from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
@@ -22,6 +20,7 @@ from dataset import get_dataloader_for_split
 from model import EmotionClassifier
 from utils import (  # noqa: E402
     compute_metrics,
+    ensure_supported_python,
     ensure_dir,
     get_device,
     load_checkpoint,
@@ -79,6 +78,9 @@ def save_confusion_matrix_plot(
     Rows are true labels.
     Columns are predicted labels.
     """
+    import matplotlib.pyplot as plt
+    from sklearn.metrics import confusion_matrix
+
     ensure_dir(output_path.parent)
 
     matrix = confusion_matrix(
@@ -117,27 +119,42 @@ def save_confusion_matrix_plot(
 
 
 def main() -> None:
+    ensure_supported_python()
+    from sklearn.metrics import classification_report
+
     ensure_dir(CONFIG.reports_dir)
 
     device = get_device()
     print(f"Using device: {device}")
 
-    tokenizer = AutoTokenizer.from_pretrained(CONFIG.pretrained_model_name)
+    print(f"Loading checkpoint from: {CONFIG.best_model_path}")
+    checkpoint = load_checkpoint(CONFIG.best_model_path, device=torch.device("cpu"))
 
+    print("Loading tokenizer...")
+    tokenizer = AutoTokenizer.from_pretrained(
+        CONFIG.pretrained_model_name,
+        local_files_only=True,
+    )
+
+    print("Loading test dataset...")
     test_loader = get_dataloader_for_split(
         config=CONFIG,
         tokenizer=tokenizer,
         split_name="test",
     )
 
-    model = EmotionClassifier(CONFIG)
-    checkpoint = load_checkpoint(CONFIG.best_model_path, device=device)
+    print("Loading model...")
+    model = EmotionClassifier(CONFIG, local_files_only=True)
 
+    print("Loading model weights...")
     model.load_state_dict(checkpoint["model_state_dict"])
+
+    print(f"Moving model to {device}...")
     model.to(device)
 
     loss_fn = nn.CrossEntropyLoss()
 
+    print("Running evaluation...")
     metrics, y_true, y_pred = evaluate_model(
         model=model,
         dataloader=test_loader,

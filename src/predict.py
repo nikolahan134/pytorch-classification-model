@@ -49,12 +49,14 @@ def predict_emotion(
     Returns the predicted label and a probability dictionary.
     """
     device = get_device()
+    checkpoint = load_checkpoint(checkpoint_path, device=torch.device("cpu"))
 
-    tokenizer = AutoTokenizer.from_pretrained(CONFIG.pretrained_model_name)
+    tokenizer = AutoTokenizer.from_pretrained(
+        CONFIG.pretrained_model_name,
+        local_files_only=True,
+    )
 
-    model = EmotionClassifier(CONFIG)
-
-    checkpoint = load_checkpoint(checkpoint_path, device=device)
+    model = EmotionClassifier(CONFIG, local_files_only=True)
     model.load_state_dict(checkpoint["model_state_dict"])
 
     model.to(device)

@@ -6,7 +6,6 @@ from pathlib import Path
 import torch
 from torch import nn
 from transformers import AutoModel
-from transformers.models.laguna.modular_laguna import LagunaAttention
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
@@ -41,18 +40,25 @@ class ClassificationHead(nn.Module):
         return self.network(embeddings)
 
 class EmotionClassifier(nn.Module):
-    def __init__(self, config: TrainingConfig) -> None:
+    def __init__(
+        self,
+        config: TrainingConfig,
+        local_files_only: bool = False,
+    ) -> None:
         super().__init__()
 
         self.config = config
 
-        self.transformer = AutoModel.from_pretrained(config.pretrained_model_name)
+        self.transformer = AutoModel.from_pretrained(
+            config.pretrained_model_name,
+            local_files_only=local_files_only,
+        )
 
-        transformer_hidden_size = self.transfromer.config.hidden_size
+        transformer_hidden_size = self.transformer.config.hidden_size
 
         self.classifier = ClassificationHead(
             input_dim = transformer_hidden_size,
-            hidden_dim = config.hidden_dims,
+            hidden_dims = config.hidden_dims,
             num_labels=config.num_labels,
             dropout=config.dropout,
         )

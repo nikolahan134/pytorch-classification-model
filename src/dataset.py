@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import torch
-from datasets import DatasetDict, load_dataset
 from torch.utils.data import DataLoader, Dataset
 from transformers import PreTrainedTokenizerBase
 
@@ -15,6 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.append(str(PROJECT_ROOT))
 
 from config import TrainingConfig
+
 
 class EmotionTextDataset(Dataset):
     def __init__(self,
@@ -52,7 +52,9 @@ class EmotionTextDataset(Dataset):
         }
 
 
-def load_emotion_dataset(config: TrainingConfig) -> Dataset:
+def load_emotion_dataset(config: TrainingConfig) -> Any:
+    from datasets import load_dataset
+
     dataset = load_dataset(
         config.dataset_name,
         config.dataset_config_name

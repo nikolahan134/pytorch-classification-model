@@ -21,6 +21,7 @@ from dataset import get_dataloaders
 from model import EmotionClassifier  
 from utils import (
     compute_metrics,
+    ensure_supported_python,
     ensure_dir,
     get_device,
     move_batch_to_device,
@@ -134,6 +135,7 @@ def print_metrics(prefix: str, metrics: dict[str, float]) -> None:
     )
 
 def main() -> None:
+    ensure_supported_python()
     set_seed(CONFIG.random_seed)
 
     ensure_dir(CONFIG.checkpoints_dir)

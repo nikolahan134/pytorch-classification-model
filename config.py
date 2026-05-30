@@ -5,6 +5,9 @@ from pathlib import Path
 from typing import Any
 
 
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+
 @dataclass
 class TrainingConfig:
     """
@@ -57,15 +60,15 @@ class TrainingConfig:
     freeze_transformer: bool = False
 
     # Output folders and files
-    checkpoints_dir: Path = Path("checkpoints")
-    reports_dir: Path = Path("reports")
+    checkpoints_dir: Path = PROJECT_ROOT / "checkpoints"
+    reports_dir: Path = PROJECT_ROOT / "reports"
 
-    best_model_path: Path = Path("checkpoints/best_model.pt")
-    last_model_path: Path = Path("checkpoints/last_model.pt")
+    best_model_path: Path = checkpoints_dir / "best_model.pt"
+    last_model_path: Path = checkpoints_dir / "last_model.pt"
 
-    metrics_path: Path = Path("reports/metrics.json")
-    classification_report_path: Path = Path("reports/classification_report.txt")
-    confusion_matrix_path: Path = Path("reports/confusion_matrix.png")
+    metrics_path: Path = reports_dir / "metrics.json"
+    classification_report_path: Path = reports_dir / "classification_report.txt"
+    confusion_matrix_path: Path = reports_dir / "confusion_matrix.png"
 
     @property
     def num_labels(self) -> int:
